@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Azkar</title>
+<meta name="claude:search" content="A calm dark glass-style app for morning, evening and after-prayer azkar (Islamic remembrances) in English and Russian. One-hand layout with a small card strip, an auto-fitting reading panel with Arabic, meaning and transliteration, and an interactive tap counter with ripples, particles and haptics. Gradient sky changes between morning and evening.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500&family=Roboto+Mono:wght@300;400&family=Amiri:wght@400;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f4f1ee;--dim:rgba(244,241,238,.62);--glass:rgba(255,255,255,.1);--line:rgba(255,255,255,.18);--acc:#ffc4a3;--ease:cubic-bezier(.2,.8,.2,1);
+--sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Roboto Mono",ui-monospace,Menlo,monospace;--ar:"Amiri","Traditional Arabic","Scheherazade New",serif;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b1218;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body[data-mode=e]{--acc:#9fc4ff}
+body[data-mode=p]{--acc:#cdbdf5}
+.mono{font-family:var(--mono);font-weight:300}
+.bg{position:fixed;inset:0;transition:opacity 1.4s ease}
+.bg-m{background:radial-gradient(120% 55% at 50% 108%,#e2a98d 0%,rgba(226,169,141,0) 60%),linear-gradient(180deg,#0f1b27 0%,#2a4558 55%,#58606b 100%)}
+.bg-e{background:radial-gradient(90% 50% at 50% 30%,rgba(40,110,130,.45),rgba(40,110,130,0) 70%),linear-gradient(180deg,#04060a 0%,#0d1826 55%,#162b3a 100%);opacity:0}
+body[data-mode=e] .bg-e{opacity:1}
+.bg-p{background:radial-gradient(100% 50% at 50% 105%,rgba(150,128,200,.6),transparent 65%),linear-gradient(180deg,#0b0c17 0%,#211f3a 55%,#45405f 100%);opacity:0}
+body[data-mode=p] .bg-p{opacity:1}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.glow{position:fixed;left:0;top:0;width:480px;height:480px;margin:-240px 0 0 -240px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 18%,transparent),transparent)}
+main{position:relative;height:100dvh;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px))}
+header{flex:none;display:flex;align-items:baseline;justify-content:space-between;padding:2px 6px}
+h1{margin:0;font-weight:300;font-size:clamp(24px,5vw,34px);letter-spacing:-.02em;line-height:1.15}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-right:.24em}
+.w>span{display:inline-block;animation:up 1s var(--ease) backwards;animation-delay:calc(var(--k)*90ms + 100ms)}
+.clock{font-size:13px;color:var(--dim)}
+.reader{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:32px;background:rgba(8,13,19,.5);border:1px solid var(--line);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);animation:rise 1.1s .5s var(--ease) backwards}
+.rh{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rh h2{margin:0;font-weight:400;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh .src{font-size:11px;color:var(--dim);margin-top:2px}
+.alt{margin-left:8px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:400 11px var(--mono);border-radius:10px;padding:2px 8px;cursor:pointer;position:relative;z-index:6}
+.rh>div:first-child{min-width:0}
+.rbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
+.rbody.more{-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent)}
+.fit{flex:none;display:flex;animation:fade .5s ease}
+.fit>div{width:100%}
+.ar{margin-block:auto;font-family:var(--ar);direction:rtl;text-align:center;line-height:1.95}
+.txt{line-height:1.55;color:rgba(244,241,238,.88);border-top:1px solid var(--line);padding-top:10px}
+.txt.snd{font-family:var(--mono);font-weight:300;color:var(--dim)}
+.txt small{display:block;margin-top:6px;font:300 11px var(--mono);color:var(--dim)}
+.seg{position:relative;display:flex;padding:3px;border-radius:22px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.seg button{position:relative;z-index:1;flex:1;border:0;background:none;color:var(--dim);font:400 14px var(--sans);height:36px;padding:0 14px;border-radius:18px;cursor:pointer;transition:color .4s;white-space:nowrap}
+.seg button[aria-pressed=true]{color:#111}
+.seg.sm button{height:28px;padding:0 11px;font-size:12px}
+.seg.sm{border-radius:17px}
+.thumb{position:absolute;top:3px;left:3px;border-radius:18px;background:#f4f1ee;transition:transform .55s var(--ease),width .55s var(--ease);height:calc(100% - 6px)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.strip{flex:none;display:flex;gap:10px;overflow-x:auto;padding:8px 2px 6px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.card{flex:0 0 146px;height:66px;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:10px 13px;border-radius:22px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;flex-direction:column;justify-content:space-between;transition:transform .5s var(--ease),background .4s,border-color .4s,opacity .4s;animation:rise .9s var(--ease) backwards;animation-delay:calc(var(--i)*60ms + 300ms)}
+.strip.hov .card{opacity:.55}.strip.hov .card:hover{opacity:1}
+.card:hover{transform:translateY(-5px)}
+.card.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
+.card .top{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.card .t{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:10px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,.2);flex:none}
+.card.ok .chip{background:var(--acc);color:#111}
+.card .bar{height:2px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+.card .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .5s var(--ease)}
+.row{flex:none;display:flex;gap:10px}
+.count{position:relative;overflow:hidden;flex:1;height:74px;border-radius:37px;border:0;background:#000;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .25s var(--ease),color .5s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;animation:rise 1s .7s var(--ease) backwards}
+.count:active{transform:scale(.96)}
+.count .fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 35%,#000),color-mix(in srgb,var(--acc) 85%,#000));transition:transform .5s var(--ease)}
+.count>*:not(.fill):not(.rip){position:relative}
+.count b{font:300 30px/1 var(--sans);letter-spacing:-.02em;display:inline-block}
+.count b.tick{animation:tick .35s var(--ease)}
+.count b em{font-style:normal;font-size:16px;color:rgba(255,255,255,.55)}
+.count span{font:300 11px var(--mono);color:rgba(255,255,255,.6)}
+.count.done{color:#111}.count.done span,.count.done b em{color:rgba(0,0,0,.6)}
+.count.done .fill{background:var(--acc)}
+.rip{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:rgba(255,255,255,.4);animation:rip .8s ease-out forwards;pointer-events:none}
+.undo{flex:none;width:74px;height:74px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:var(--ink);font-size:22px;cursor:pointer;animation:rise 1s .8s var(--ease) backwards;transition:transform .5s var(--ease)}
+.undo:active{transform:rotate(-120deg) scale(.92)}
+.dock{flex:none;display:flex;gap:10px;justify-content:space-between;animation:rise 1s .9s var(--ease) backwards}
+.dock .seg:first-child{flex:1}
+.gear{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:18px;cursor:pointer;position:relative;z-index:6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .6s var(--ease)}
+.gear:active{transform:rotate(90deg)}
+.undo{position:relative;z-index:6}
+.reader{touch-action:pan-y}
+.dots{display:none;justify-content:center;gap:6px;flex:none}
+.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.3);transition:width .4s var(--ease),background .4s}
+.dots i.on{width:22px;background:var(--acc)}
+.tapzone{display:none;position:fixed;left:0;right:0;bottom:0;height:46%;z-index:5;touch-action:none}
+body.focus .tapzone{display:block}
+body.focus .strip{display:none}
+body.focus .dots{display:flex}
+body.focus h1{visibility:hidden}
+body.focus .count{pointer-events:none}
+.scrim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .4s}
+.sheet{position:fixed;left:50%;bottom:0;z-index:10;width:min(880px,100%);transform:translate(-50%,105%);visibility:hidden;transition:transform .6s var(--ease),visibility 0s .6s;padding:20px 18px max(20px,env(safe-area-inset-bottom,0px));border-radius:32px 32px 0 0;background:rgba(10,16,22,.88);border:1px solid var(--line);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);display:flex;flex-direction:column;gap:16px}
+.sheet.open{transform:translate(-50%,0);visibility:visible;transition:transform .6s var(--ease)}
+body.so .scrim{opacity:1;pointer-events:auto}
+.sheet .seg{width:100%}
+.sheet .lb{font:300 11px var(--mono);color:var(--dim);margin:0 0 7px 6px}
+@keyframes up{from{transform:translateY(110%)}}
+:root{--serif:"Instrument Serif",Georgia,serif}
+h1,.count b{font-family:var(--serif);font-weight:400}
+.count b{font-size:38px}
+.hr{display:flex;gap:8px;align-items:center}
+.stk{position:relative;z-index:6;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--glass);color:var(--ink);display:flex;align-items:center;gap:9px;cursor:pointer;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.pr{font:400 13px var(--sans);white-space:nowrap}.pr[aria-pressed=true]{background:var(--acc);border-color:transparent;color:#111}
+.stk b{font:400 21px/1 var(--serif)}
+.tk{display:flex;gap:2px;align-items:center}.tk i{width:2px;height:14px;border-radius:1px;background:var(--acc)}
+.tk i:nth-child(2){height:10px}.tk i:nth-child(3){height:6px}
+.sk1{display:flex;gap:18px;align-items:center;justify-content:space-between}
+.sd{font:400 58px/1 var(--serif);letter-spacing:-.02em}.sd em{font-style:normal;font-size:22px;color:var(--dim);margin-left:4px}
+.ticks{flex:1;display:flex;gap:3px;height:46px;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.08)}
+.ticks i{flex:1;border-radius:2px;background:rgba(255,255,255,.18)}.ticks i.on{background:#fff}
+.hmc{padding:16px;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.06),color-mix(in srgb,var(--acc) 16%,transparent));border:1px solid var(--line)}
+.hmw{display:flex;gap:8px}
+.hl{display:grid;grid-template-rows:repeat(7,1fr);font:300 10px var(--mono);color:var(--dim);align-items:center}
+.hg{flex:1;display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.hg i{aspect-ratio:1;border-radius:5px;background:rgba(255,255,255,.07)}
+.hg i.f{background:none;border:1px dashed rgba(255,255,255,.09)}
+.hg i.t{outline:1.5px solid #fff;outline-offset:1px}
+.hdr{margin-top:12px;text-align:center;font-size:12px;color:var(--dim)}
+.tdy{display:flex;gap:10px}
+.tdy div{flex:1;padding:12px 14px;border-radius:20px;background:var(--glass);border:1px solid var(--line)}
+.tdy b{font:400 28px/1 var(--serif)}.tdy span{display:block;font:300 11px var(--mono);color:var(--dim);margin-bottom:6px}
+.note{margin:0;font-size:12px;color:var(--dim);line-height:1.5}
+@keyframes rise{from{opacity:0;transform:translateY(36px) scale(.96)}}
+@keyframes fade{from{opacity:0}}
+@keyframes tick{from{transform:translateY(45%) scale(.7);opacity:0}}
+@keyframes rip{to{transform:scale(26);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+#ssheet{top:0;left:0;right:0;bottom:0;height:auto;width:100%;max-height:none;overflow:hidden;padding:0;gap:0;border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;transform:none;opacity:0;transition:opacity .5s,visibility 0s .7s;
+background:radial-gradient(80% 42% at 50% 58%,#b3262f 0%,transparent 70%),linear-gradient(180deg,#c48e92 0%,#873843 42%,#2b1215 100%)}
+body[data-mode=e] #ssheet{background:radial-gradient(80% 42% at 50% 58%,#2f66ad 0%,transparent 70%),linear-gradient(180deg,#6f87a8 0%,#25395a 42%,#070c15 100%)}
+#ssheet.open{transform:none;opacity:1;visibility:visible;transition:opacity .5s}
+.sv{transform:translateY(28px);transition:transform .7s var(--ease)}
+#ssheet.open .sv{transform:none}
+body.ss main,body.ss .tapzone{display:none}
+.sv{height:100%;overflow-y:auto;width:min(520px,100%);margin:0 auto;padding:max(18px,env(safe-area-inset-top,0px)) 22px 120px}
+.sh{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center;font-size:15px;opacity:.9}
+.sh button{width:40px;height:40px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer}
+.sub2{margin:22px auto 0;max-width:30ch;text-align:center;font-weight:500;font-size:14px;line-height:1.4}
+.st3{display:flex;justify-content:space-between;text-align:center;margin:36px 8px 34px}
+.st3 b{display:block;font:300 52px/1 var(--sans);letter-spacing:-.04em}
+.st3 span{display:block;margin-top:8px;font-size:13px;color:rgba(255,255,255,.72)}
+.hmc{--hm:#ff93a8;padding:18px 16px 14px;border-radius:30px;background:linear-gradient(180deg,rgba(0,0,0,.32),color-mix(in srgb,var(--hm) 22%,rgba(0,0,0,.3)));border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+body[data-mode=e] .hmc{--hm:#8fc0ff}
+.hg{gap:5px}.hg i{border-radius:6px;background:rgba(0,0,0,.32)}
+.hg i.f{background:none;border:1px dashed rgba(255,255,255,.1)}
+.hg i.full{box-shadow:0 0 12px color-mix(in srgb,var(--hm) 55%,transparent)}
+.hg i.t{outline:1.5px solid #fff;outline-offset:1px}
+.hl{gap:5px}
+.rows{margin-top:30px}
+.rows div{display:flex;gap:30px;padding:15px 4px;border-top:1px solid rgba(255,255,255,.22);font-size:15px}
+.rows span{flex:none;width:70px;font:300 14px var(--mono);color:rgba(255,215,215,.75)}
+.rows p{margin:0;line-height:1.5}
+.pillb{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);height:54px;padding:0 36px;border:0;border-radius:27px;background:#ece7de;color:#111;font:500 16px var(--sans);cursor:pointer;z-index:11;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent;margin:10px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.5)}
+.strip::-webkit-scrollbar{height:4px}
+.sv{padding-right:16px}
+.hg i.e{background:none}
+.rows div{animation:rowin .7s var(--ease) backwards;animation-delay:calc(var(--d)*80ms + 250ms)}
+@keyframes rowin{from{opacity:0;transform:translateY(14px)}}
+</style>
+</head>
+<body data-mode="m">
+<div class="bg bg-m"></div><div class="bg bg-e"></div><div class="bg bg-p"></div>
+<canvas id="fx" aria-hidden="true"></canvas><div class="glow" id="glow"></div>
+<main>
+  <header><h1 id="h1"></h1><div class="hr"><button class="stk pr" id="pr" aria-pressed="false"></button><button class="stk" id="stk" aria-label="Streak"><b id="sn">0</b><span class="tk"><i></i><i></i><i></i></span></button><button class="gear" id="gear" aria-label="Settings">⚙</button></div></header>
+  <div class="dots" id="dots"></div>
+  <section class="reader" aria-live="polite">
+    <div class="rh"><div><h2 id="rt"></h2><div class="src mono"><span id="rs"></span><button class="alt" id="alt" hidden></button></div></div>
+      <div class="seg sm" id="tabs"><div class="thumb"></div><button data-v="0" id="t0"></button><button data-v="1" id="t1"></button></div></div>
+    <div class="rbody" id="rb">
+    <div class="fit ar" id="rar" lang="ar"><div></div></div>
+    <div class="fit txt" id="rtx"><div></div></div>
+    </div>
+  </section>
+  <div class="strip" id="strip"></div>
+  <div class="row">
+    <button class="undo" id="undo" aria-label="Undo">↺</button>
+    <button class="count" id="cnt"><i class="fill"></i><b id="cn"></b><span id="cl"></span></button>
+  </div>
+</main>
+<div class="tapzone" id="tz"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="ssheet" role="dialog" aria-label="Streak">
+  <div class="sv">
+    <div class="sh"><i></i><span id="sk0"></span><button id="sx" aria-label="Close">✕</button></div>
+    <p class="sub2" id="sdsc"></p>
+    <div class="st3" id="st3"></div>
+    <div class="hmc"><div class="hmw"><div class="hl" id="hl"></div><div class="hg" id="hg"></div></div><div class="hdr mono" id="hr2"></div></div>
+    <div class="rows" id="rows"></div>
+  </div>
+  <button class="pillb" id="sb"></button>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Settings">
+  <div><div class="lb" id="lbm"></div><div class="seg" id="msw"><div class="thumb"></div><button data-v="auto" id="ba"></button><button data-v="m" id="bm"></button><button data-v="e" id="be"></button></div></div>
+  <div><div class="lb" id="lbl"></div><div class="seg" id="lsw"><div class="thumb"></div><button data-v="en">EN</button><button data-v="ru">RU</button></div></div>
+  <div><div class="lb" id="lbs"></div><div class="seg" id="ssw"><div class="thumb"></div><button data-v="0.85" style="font-size:12px">A</button><button data-v="1" style="font-size:15px">A</button><button data-v="1.25" style="font-size:19px">A</button></div></div>
+  <div><div class="lb" id="lbf"></div><div class="seg" id="fsw"><div class="thumb"></div><button data-v="0" id="fo"></button><button data-v="1" id="fn"></button></div></div>
+</div>
+<script>
+const D={};
+/* id, count, [source en, ru], arabic, [title, meaning, sound] en, ru */
+function Z(id,n,s,ar,en,ru){D[id]={n,s,ar,en,ru}}
+function V(id,from,n){D[id]=Object.assign({},D[from],{n,alt:null})}
+const BSM="بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ ";
+const B_en="Bismillahir-rahmanir-rahim. ",B_ru="Бисмил-ляяхи ррахмаани ррахиим. ",BM_en="In the name of Allah, the Most Merciful, the Especially Merciful. ",BM_ru="С именем Аллаха Милостивого, Милосердного! ";
+
+Z("kursi",1,["Quran 2:255","Коран 2:255"],
+"اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ وَلَا يَئُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+["Ayat al-Kursi","Allah! There is no deity except Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness nor sleep overtakes Him. To Him belongs whatever is in the heavens and on the earth. Who can intercede with Him except by His permission? He knows what is before them and what is behind them, and they encompass nothing of His knowledge except what He wills. His Kursi extends over the heavens and the earth, and preserving them does not tire Him. He is the Most High, the Most Great.","Allahu la ilaha illa huwal-hayyul-qayyum, la ta’khudhuhu sinatun wa la nawm, lahu ma fis-samawati wa ma fil-ard, man dhal-ladhi yashfa’u ’indahu illa bi-idhnih, ya’lamu ma bayna aydihim wa ma khalfahum, wa la yuhituna bishay’in min ’ilmihi illa bima sha’, wasi’a kursiyyuhus-samawati wal-ard, wa la ya’uduhu hifzuhuma, wa huwal-’aliyyul-’azim."],
+["Аят аль-Курси","Аллах – нет божества, кроме Него, Живого, Вседержителя. Им не овладевают ни дремота, ни сон. Ему принадлежит то, что на небесах, и то, что на земле. Кто станет заступаться перед Ним без Его дозволения? Он знает их будущее и прошлое. Они постигают из Его знания только то, что Он пожелает. Его Престол (Подножие Трона) объемлет небеса и землю, и не тяготит Его оберегание их. Он – Возвышенный, Великий","Аллаху ля иляха илля хуаль хаййюль къайюм, ля тахузуху синнатун уа ля наум. Ляху ма фи ссаммауати уа ма филь ард, ман заллязи яшфа’у индаху илля биизнихи, я’аляму ма байна айдихим уа ма хъальфахум, уа ля юхийтуна бишайин мин ‘ильмихи илля бима шаа уаси’а курсийюху ссаммуати уаль ард, уа ля йаудуху хифзухума уа хуаль ‘алиюль ‘азыйм"]);
+
+Z("ikhlas",3,["Quran 112","Коран 112"],
+BSM+"قُلْ هُوَ اللَّهُ أَحَدٌ ﴿١﴾ اللَّهُ الصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ ﴿٤﴾",
+["Surat al-Ikhlas",BM_en+"Say: He is Allah, the One. Allah, the Eternal Refuge. He neither begets nor is born, and there is none equal to Him.",B_en+"Qul huwallahu ahad. Allahus-samad. Lam yalid wa lam yulad. Wa lam yakun lahu kufuwan ahad."],
+["Сура аль-Ихлас",BM_ru+"Скажи: «Он – Аллах Единый, Аллах Самодостаточный. Он не родил и не был рождён, и нет никого равного Ему»",B_ru+"Къуль хууа Ллаху ахад. Аллааху Ссамад. Лям ялид уа лям юуляд. Уа лям йакуль-ляхуу куфууан ахад"]);
+
+Z("falaq",3,["Quran 113","Коран 113"],
+BSM+"قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ﴿١﴾ مِن شَرِّ مَا خَلَقَ ﴿٢﴾ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ﴿٣﴾ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ﴿٤﴾ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ﴿٥﴾",
+["Surat al-Falaq",BM_en+"Say: I seek refuge in the Lord of daybreak, from the evil of what He created, from the evil of darkness when it settles, from the evil of those who blow on knots, and from the evil of an envier when he envies.",B_en+"Qul a’udhu birabbil-falaq. Min sharri ma khalaq. Wa min sharri ghasiqin idha waqab. Wa min sharrin-naffathati fil-’uqad. Wa min sharri hasidin idha hasad."],
+["Сура аль-Фаляк",BM_ru+"Скажи: «Прибегаю к защите Господа рассвета, от зла того, что Он сотворил, от зла мрака, когда он наступает, от зла колдуний, поплёвывающих на узлы, от зла завистника, когда он завидует»",B_ru+"Къуль а'узу би раббиль-фаляк. Мин шарри маа хъаляк. Уа мин шарри гъасикын изаа уакъаб. Уа мин шарри ннаффаасаати филь-'укад. Уа мин шарри хаасидин изаа хасад"]);
+
+Z("nas",3,["Quran 114","Коран 114"],
+BSM+"قُلْ أَعُوذُ بِرَبِّ النَّاسِ ﴿١﴾ مَلِكِ النَّاسِ ﴿٢﴾ إِلَهِ النَّاسِ ﴿٣﴾ مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ﴿٤﴾ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ﴿٥﴾ مِنَ الْجِنَّةِ وَالنَّاسِ ﴿٦﴾",
+["Surat an-Nas",BM_en+"Say: I seek refuge in the Lord of mankind, the King of mankind, the God of mankind, from the evil of the retreating whisperer, who whispers into the hearts of mankind, from among jinn and mankind.",B_en+"Qul a’udhu birabbin-nas. Malikin-nas. Ilahin-nas. Min sharril-waswasil-khannas. Alladhi yuwaswisu fi sudurin-nas. Minal-jinnati wan-nas."],
+["Сура ан-Нас",BM_ru+"Скажи: «Прибегаю к защите Господа людей, Царя людей, Бога людей, от зла искусителя отступающего при поминании Аллаха, который наущает в груди людей и бывает из джиннов и людей»",B_ru+"Къуль а‘узу би рабби н-наас. Маликин-наас. Иляяхи н-наас. Мин шарриль-уас-уаасиль-ханнаас. Аллязи йууасуису фии судуурин-наас. Миналь-джиннати уан-нас"]);
+
+Z("istighfar",1,["Al-Bukhari 6306, 6323","аль-Бухари 6306, 6323"],
+"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+["Sayyid al-Istighfar","O Allah, You are my Lord; there is no deity but You. You created me and I am Your servant, and I keep Your covenant and promise as best I can. I seek refuge in You from the evil I have done. I acknowledge Your favor upon me and I acknowledge my sin, so forgive me, for none forgives sins but You.","Allahumma anta rabbi la ilaha illa ant, khalaqtani wa ana ’abduk, wa ana ’ala ’ahdika wa wa’dika mastata’t, a’udhu bika min sharri ma sana’t, abu’u laka bini’matika ’alayya, wa abu’u bidhanbi faghfir li fa innahu la yaghfirudh-dhunuba illa ant."],
+["Саййид аль-истигфар","О Аллах, Ты – Господь мой, и нет достойного поклонения, кроме Тебя, Ты создал меня, а я – Твой раб, и я буду хранить верность Тебе, пока у меня хватит сил. Прибегаю к Тебе от зла того, что я сделал, признаю милость, оказанную Тобой мне, и признаю грех свой. Прости же меня, ибо, поистине, никто не прощает грехов, кроме Тебя!","Аллахумма, Анта Рабби, ля иляха илля Анта, халякта-ни уа ана 'абду-кя, уа ана 'аля 'ахди-кя уа уа'ди-кя ма-стата'ту. А'узу би-кя мин шарри ма сана'ту, абу'у ля-кя би-ни'мати-кя 'аляййя, уа абу'у би-занби, фа-гфир ли, фа-инна-ху ля йагфи-ру-з-зунуба илля Анта"]);
+
+Z("tahlil",10,["Al-Bukhari 6404, Muslim 2691","аль-Бухари 6404, Муслим 2691"],
+"لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+["Tahlil","None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable.","La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ’ala kulli shay’in qadir."],
+["Тахлиль","Нет достойного поклонения, кроме одного лишь Аллаха, у которого нет сотоварища, Ему принадлежит владычество, Ему Хвала, Он всё может","Ля иляха илля-Ллаху уахда-ху ля шарикя ля-ху, ля-ху-ль-мульку уа ля-ху-ль-хамду уа хуа 'аля кулли шайин кадир"]);
+D.tahlil.alt=[10,100];
+
+Z("tasbih",100,["Al-Bukhari 6405, Muslim 2692","аль-Бухари 6405, Муслим 2692"],"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+["Tasbih","Glory and praise be to Allah.","Subhanallahi wa bihamdih."],
+["Тасбих","Слава Аллаху и Хвала Ему","Субхана-Ллахи уа би-хамди-хи"]);
+
+Z("m1",1,["Muslim 2723","Муслим 2723"],
+"أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ",
+["We reached the morning","We have reached the morning and all dominion belongs to Allah. Praise is for Allah. None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable. My Lord, I ask You for the good of this day and the good of what follows it, and I seek refuge in You from the evil of this day and the evil of what follows it. My Lord, I seek refuge in You from laziness and the misery of old age. My Lord, I seek refuge in You from punishment in the Fire and punishment in the grave.","Asbahna wa asbahal-mulku lillah, walhamdu lillah, la ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ’ala kulli shay’in qadir. Rabbi as’aluka khayra ma fi hadhal-yawmi wa khayra ma ba’dah, wa a’udhu bika min sharri ma fi hadhal-yawmi wa sharri ma ba’dah. Rabbi a’udhu bika minal-kasali wa su’il-kibar. Rabbi a’udhu bika min ’adhabin fin-nari wa ’adhabin fil-qabr."],
+["Мы дожили до утра","Мы дожили до утра, и этим утром владычество принадлежит Аллаху и Хвала Аллаху, нет достойного поклонения, кроме одного лишь Аллаха, у которого нет сотоварища. Ему принадлежит владычество, Ему хвала, Он всё может. Господь мой, прошу Тебя о благе того, что будет в этот день, и благе того, что за ним последует, и прибегаю к Тебе от зла того, что будет в этот день, и зла того, что за ним последует. Господь мой, прибегаю к Тебе от нерадения и старческой дряхлости, Господь мой, прибегаю к Тебе от мучений в огне и мучений в могиле!","Асбахна уа асбаха-ль-мульку ли-Лляхи уа-ль-хамду ли-Лляхи, ля иляха илля Ллаху уахда-ху ля шарикя ля-ху, ля-ху-ль-мульку уа ля-ху-ль-хамду уа хуа 'аля кулли шайин кадирун. Рабби, ас’алю-кя хайра ма фи хаза-ль-йауми уа хайра ма ба’да-ху уа а’узу би-кя мин шарри ма фи хаза-ль-йауми уа шарри ма ба’да-ху! Рабби, а’узу би-кя мин аль-кясали уа суи-ль-кибари, Рабби, а’узу би-кя мин ‘азабин фи-н-нари уа ‘азабин фи-ль-кабри"]);
+
+Z("e1",1,["Muslim 2723","Муслим 2723"],
+"أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ",
+["We reached the evening","We have reached the evening and all dominion belongs to Allah. Praise is for Allah. None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable. My Lord, I ask You for the good of this night and the good of what follows it, and I seek refuge in You from the evil of this night and the evil of what follows it. My Lord, I seek refuge in You from laziness and the misery of old age. My Lord, I seek refuge in You from punishment in the Fire and punishment in the grave.","Amsayna wa amsal-mulku lillah, walhamdu lillah, la ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ’ala kulli shay’in qadir. Rabbi as’aluka khayra ma fi hadhihil-laylati wa khayra ma ba’daha, wa a’udhu bika min sharri ma fi hadhihil-laylati wa sharri ma ba’daha. Rabbi a’udhu bika minal-kasali wa su’il-kibar. Rabbi a’udhu bika min ’adhabin fin-nari wa ’adhabin fil-qabr."],
+["Мы дожили до вечера","Мы дожили до вечера, и этим вечером владычество принадлежит Аллаху и Хвала Аллаху, нет достойного поклонения, кроме одного лишь Аллаха, у которого нет сотоварища. Ему принадлежит владычество, Ему хвала, Он всё может. Господь мой, прошу Тебя о благе того, что будет в эту ночь, и благе того, что за ней последует, и прибегаю к Тебе от зла того, что будет в эту ночь, и зла того, что за ней последует. Господь мой, прибегаю к Тебе от нерадения и старческой дряхлости, Господь мой, прибегаю к Тебе от мучений в огне и мучений в могиле!","Амсайна уа амса-ль-мульку ли-Лляхи уа-ль-хамду-ли-Лляхи, ля иляха илля Ллаху уахда-ху ля шарикя ля-ху, ля-ху-ль-мульку уа ля-ху-ль-хамду уа хуа 'аля кулли шайин кадирун. Рабби ас'алюкя хайра ма фи хазихи-ль-ляйляти уа хайра ма ба'адаха уа а'узу бикя мин шарри ма фи хазихи-ль-ляйляти уа шарри ма ба'адаха Рабби, а'узу би-кя мин аль-кясали уа суи-ль-кибари, Рабби, а'узу би-кя мин 'азабин фи-н-нари уа 'азабин фи-ль-кабри"]);
+
+Z("m2",1,["Abu Dawud 5068","абу Дауд 5068"],
+"اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ",
+["By You we live","O Allah, by You we reach the morning and by You we reach the evening; by You we live and by You we die, and to You is the resurrection.","Allahumma bika asbahna, wa bika amsayna, wa bika nahya, wa bika namutu, wa ilaykan-nushur."],
+["Тобой мы живём","О Аллах, благодаря Тебе мы дожили до утра и благодаря Тебе мы дожили до вечера, Ты даёшь нам жизнь, и Ты лишаешь нас её и Ты воскресишь нас для отчета","Аллахумма, би-кя асбахна, уа би-кя амсайна, уа би-кя нахйа, уа би-кя наму-ту уа иляй-кя н-нушуру"]);
+
+Z("e2",1,["Abu Dawud 5068","абу Дауд 5068"],
+"اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",
+["By You we live","O Allah, by You we reach the evening, by You we live and by You we die, and to You is the resurrection.","Allahumma bika amsayna, wa bika nahya, wa bika namutu, wa ilaykan-nushur."],
+["Тобой мы живём","О Аллах, благодаря Тебе мы дожили до вечера, благодаря Тебе мы живём, и Ты лишаешь нас жизни и к Тебе (мы вернёмся)","Аллахумма, би-кя амсайна, уа би-кя нахйа, уа би-кя намуту уа иляй-кя-н-нушуру"]);
+
+Z("bism",3,["Abu Dawud 5088, At-Tirmidhi 3388","абу Дауд 5088, ат-Тирмизи 3388"],
+"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+["Protection","In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, the All-Knowing.","Bismillahilladhi la yadurru ma’asmihi shay’un fil-ardi wa la fis-sama’i wa huwas-sami’ul-’alim."],
+["Защита","С именем Аллаха, с именем которого ничто не причинит вред ни на земле, ни на небе, ведь Он – Слышащий, Знающий!","Би-сми-Лляхи аллязи ля йадурру ма'а исми-хи шайун фи-ль-арди уа ля фи-с-самаи уа хуа-с-Сами'у-ль-'Алиму"]);
+
+Z("e3",1,["Muslim 2708, 2709","Муслим 2708, 2709"],"أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+["Perfect words","I seek refuge in the perfect words of Allah from the evil of what He created.","A’udhu bikalimatillahit-tammati min sharri ma khalaq."],
+["Совершенные слова","Прибегаю к совершенным словам Аллаха от зла того, что Он сотворил","А'узу би-кялимати Лляхи-т-таммати мин шарри ма халяка"]);
+
+Z("afiya",1,["Abu Dawud 5074, Ibn Majah 3871","абу Дауд 5074, ибн Маджа 3871"],
+"اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ وَمِنْ خَلْفِي وَعَنْ يَمِينِي وَعَنْ شِمَالِي وَمِنْ فَوْقِي وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي",
+["Well-being","O Allah, I ask You for well-being in this world and the Hereafter. O Allah, I ask You for pardon and well-being in my religion, my worldly affairs, my family and my wealth. O Allah, cover my faults and calm my fears. O Allah, guard me from in front and behind, from my right and my left, and from above, and I seek refuge in Your greatness from being taken unawares from beneath.","Allahumma inni as’alukal-’afiyata fid-dunya wal-akhirah. Allahumma inni as’alukal-’afwa wal-’afiyata fi dini wa dunyaya wa ahli wa mali. Allahummas-tur ’awrati wa amin raw’ati. Allahummah-fazni min bayni yadayya wa min khalfi wa ’an yamini wa ’an shimali wa min fawqi, wa a’udhu bi’azamatika an ughtala min tahti."],
+["Благополучие","О Аллах, поистине, я прошу Тебя о прощении и благополучии в мире этом и в мире ином, о Аллах, поистине, я прошу Тебя о прощении и благополучии в моей религии, и моих мирских делах, в моей семье и в моём имуществе. О Аллах, прикрой мою наготу и огради меня от страха, о Аллах, защити меня спереди, и сзади, и справа, и слева, и сверху, и я прибегаю к величию Твоему от того, чтобы быть предательски убитым снизу","Аллахумма, инни ас'алю-кя-ль-'афийата фи-д-дунья уа-ль-ахирати, Аллахумма, инни ас'алю-кя-ль-'афуа уа ль-'афийата фи дини, уа ду-ньяйа, уа ахли, уа мали. Аллахумма-стур 'аурати уа-амин рау'ати, Аллахумма-хфаз-ни мин байни йадаййа уа мин хальфи, уа'ан ямини, уа'ан шимали уа мин фауки, уа а'узу би-'азамати-кя ан угталя мин тахти"]);
+
+Z("alim",1,["Abu Dawud 5067, At-Tirmidhi 3392","абу Дауд 5067, ат-Тирмизи 3392"],
+"اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ، فَاطِرَ السَّمَاوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا أَنْتَ أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ",
+["Knower of the unseen","O Allah, Knower of the unseen and the seen, Creator of the heavens and the earth, Lord and Sovereign of all things, I bear witness that there is no deity but You. I seek refuge in You from the evil of my own soul and from the evil of Satan and his call to associate partners.","Allahumma ’alimal-ghaybi wash-shahadah, fatiras-samawati wal-ard, rabba kulli shay’in wa malikah, ashhadu an la ilaha illa ant, a’udhu bika min sharri nafsi wa min sharrish-shaytani wa shirkih."],
+["Знающий сокрытое","О Аллах, Знающий сокрытое и явное, Творец небес и земли, Господь и Владыка всего, свидетельствую, что нет достойного поклонения, кроме Тебя, прибегаю к Тебе от зла души своей, от зла и многобожия шайтана","Аллахумма, 'Алима-ль-гайби уа-ш-шахадати, Фатира-с-самауати уа-ль-арди, Рабба кулли шайин уа Малика-ху, ашхаду алля иляха илля Анта, а'узу би-кя мин шарри нафси, уа мин шарри-ш-шайтани уа ширки-хи"]);
+
+const FIT=" حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشْرِكِينَ",FIT0="عَلَى فِطْرَةِ الْإِسْلَامِ وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ";
+Z("fm",1,["Ahmad 3/407, An-Nasa’i","Ахмад 3/407, ан-Насаи"],"أَصْبَحْنَا "+FIT0+FIT,
+["Natural way of Islam","We have reached the morning upon the natural way of Islam, the word of sincerity, the religion of our Prophet Muhammad, peace and blessings be upon him, and the way of our father Ibrahim, who was upright, a Muslim, and not of those who associate partners with Allah.","Asbahna ’ala fitratil-islam, wa ’ala kalimatil-ikhlas, wa ’ala dini nabiyyina Muhammadin sallallahu ’alayhi wa sallam, wa ’ala millati abina Ibrahima hanifan musliman wa ma kana minal-mushrikin."],
+["В лоне ислама","Мы дожили до утра в лоне ислама согласно слову искренности, исповедуя религию нашего пророка Мухаммада, мир ему и благословение Аллаха, и религию нашего отца Ибрахима, который был ханифом и мусульманином и не относился к многобожникам","Асбахна 'аля фитрати-ль-ислами уа 'аля кялимати-ль-ихляси уа 'аля дини набийй-на Мухаммадин, салля Ллаху 'аляй-хи уа салляма, уа 'аля мил-ляти аби-на Ибрахима ханифан муслиман уа ма кяна мин аль-мушрикина"]);
+Z("fe",1,["Ahmad 3/407, An-Nasa’i","Ахмад 3/407, ан-Насаи"],"أَمْسَيْنَا "+FIT0+FIT,
+["Natural way of Islam","We have reached the evening upon the natural way of Islam, the word of sincerity, the religion of our Prophet Muhammad, peace and blessings be upon him, and the way of our father Ibrahim, who was upright, a Muslim, and not of those who associate partners with Allah.","Amsayna ’ala fitratil-islam, wa ’ala kalimatil-ikhlas, wa ’ala dini nabiyyina Muhammadin sallallahu ’alayhi wa sallam, wa ’ala millati abina Ibrahima hanifan musliman wa ma kana minal-mushrikin."],
+["В лоне ислама","Мы дожили до вечера в лоне ислама согласно слову искренности, исповедуя религию нашего пророка Мухаммада, мир ему и благословение Аллаха, и религию нашего отца Ибрахима, который был ханифом и мусульманином и не относился к многобожникам","Амсайна 'аля фитрати-ль-ислами уа 'аля кялиматиль-ихляси уа 'аля дини набийй-на Мухаммадин, салля Ллаху 'аляй-хи уа салляма, уа 'аля мил-ляти аби-на Ибрахима ханифан муслиман уа ма кяна миналь-мушрикина"]);
+
+Z("radi",3,["Abu Dawud 1529","абу Дауд 1529"],
+"رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِيناً وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا",
+["I am content","I am content with Allah as Lord, with Islam as religion, and with Muhammad, peace and blessings be upon him, as Prophet.","Raditu billahi rabban, wa bil-islami dinan, wa bi-Muhammadin sallallahu ’alayhi wa sallama nabiyyan."],
+["Доволен я","Доволен я Аллахом как Господом, исламом – как религией и Мухаммадом, мир ему и благословение Аллаха, – как пророком!","Радийту би-Лляхи Раббан, уа би-ль-ислами динан уа би-Мухаммадин, сал-ля-Ллаху 'аляй-хи уа салляма, набийан"]);
+
+Z("hayy",1,["Al-Hakim 1/545","аль-Хаким 1/545"],
+"يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ أَصْلِحْ لِي شَأْنِي كُلَّهُ وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ",
+["O Ever-Living","O Ever-Living, O Sustainer, by Your mercy I seek help. Set right all my affairs and do not leave me to myself even for the blink of an eye.","Ya Hayyu ya Qayyum, birahmatika astaghith, aslih li sha’ni kullah, wa la takilni ila nafsi tarfata ’ayn."],
+["О Живой","О Живой, о Вечносущий, обращаюсь за защитой к милосердию Твоему, приведи в порядок все мои дела и не доверяй меня душе моей ни на мгновение!","Йа Хаййу, йа Кайюму, би-рахмати-кя астагису, аслих ли ша'ни кулля-ху уа ля такиль-ни иля нафси тарфата 'айнин"]);
+
+Z("adad",3,["Muslim 2726","Муслим 2726"],
+"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ",
+["Praise without measure","Glory and praise be to Allah, as many times as the number of His creation, as much as pleases Him, as heavy as His Throne and as much as the ink of His words.","Subhanallahi wa bihamdih, ’adada khalqih, wa rida nafsih, wa zinata ’arshih, wa midada kalimatih."],
+["Хвала без меры","Слава Аллаху и хвала Ему столько раз, сколько существует Его творений, и столько раз, сколько будет Ему угодно, пусть вес этих славословий и похвал будет равен весу Его трона и пусть для записи их потребуется столько же чернил, сколько нужно их для записи слов Его!","Субхана-Ллахи уа би-хамди-хи 'адада хальки-хи, уа рида нафси-хи, уа зината 'арши-хи уа мидада кялимати-хи"]);
+
+Z("hasbi",7,["Abu Dawud 5081","абу Дауд 5081"],
+"حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+["Allah suffices me","Allah is sufficient for me. There is no deity but Him. In Him I put my trust, and He is the Lord of the Mighty Throne.","Hasbiyallahu la ilaha illa huw, ’alayhi tawakkaltu wa huwa rabbul-’arshil-’azim."],
+["Достаточно мне Аллаха","Достаточно мне Аллаха, нет достойного поклонения, кроме Него, на Него я уповаю и Он – Господь великого трона","Хасбия-Ллаху, ля иляха илля хуа, 'аляй-хи тауаккяльту уа хуа Раббу-ль-'арши-ль-'азыми"]);
+
+Z("badan",3,["Abu Dawud 5090","абу Дауд 5090"],
+"اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَهَ إِلَّا أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ، وَالْفَقْرِ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَهَ إِلَّا أَنْتَ",
+["Health of body","O Allah, grant me well-being in my body. O Allah, grant me well-being in my hearing. O Allah, grant me well-being in my sight. There is no deity but You. O Allah, I seek refuge in You from disbelief and poverty. O Allah, I seek refuge in You from the punishment of the grave. There is no deity but You.","Allahumma ’afini fi badani, Allahumma ’afini fi sam’i, Allahumma ’afini fi basari, la ilaha illa ant. Allahumma inni a’udhu bika minal-kufri wal-faqr, Allahumma inni a’udhu bika min ’adhabil-qabr, la ilaha illa ant."],
+["Убереги меня","О Аллах, убереги (от всего дурного) моё тело, о Аллах, убереги (от всего дурного) мой слух, о Аллах, убереги (от всего дурного) моё зрение – нет божества достойного поклонения, кроме Тебя! О Аллах, поистине, я прибегаю к Твоей защите от неверия и бедности, о Аллах, поистине, я прибегаю к Твоей защите от мучений могилы – нет божества достойного поклонения, кроме Тебя!","Аллахумма, ‘афи-ни фи бадани, Аллахумма, ‘афи-ни фи сам‘и, Аллахумма, ‘афи-ни фи басари – ля иляха илля Анта! Аллахумма инни а‘узу би-кя миналь-куфри уа-ль-факри. Аллахумма, инни а‘узу би-кя мин ‘азаби-ль-кабри – ля иляха илля Анта"]);
+
+Z("ilm",1,["Ibn Majah 925","ибн Маджа 925"],
+"اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْماً نَافِعاً، وَرِزْقاً طَيِّباً، وَعَمَلاً مُتَقَبَّلاً",
+["Beneficial knowledge","O Allah, I ask You for beneficial knowledge, good provision and accepted deeds.","Allahumma inni as’aluka ’ilman nafi’an, wa rizqan tayyiban, wa ’amalan mutaqabbalan."],
+["Полезное знание","О Аллах, поистине, я прошу у Тебя полезного знания, благого удела и такого дела, которое будет принято","Аллахумма, инни ас’алю-кя ‘ильман нафи‘ан, уа ризкан таййибан, уа ‘амалян мутакаббалян"]);
+
+Z("samma",1,["Muslim 2718","Муслим 2718"],
+"سَمَّعَ سَامِعٌ بِحَمْدِ اللَّهِ وَحُسْنِ بَلَائِهِ عَلَيْنَا، رَبَّنَا صَاحِبْنَا، وَأَفْضِلْ عَلَيْنَا، عَائِذاً بِاللَّهِ مِنَ النَّارِ",
+["Before dawn","May a listener convey our praise of Allah for His good favours to us. Our Lord, be with us and bestow Your grace upon us. I seek Allah’s protection from the Fire.","Samma’a sami’un bihamdillahi wa husni bala’ihi ’alayna. Rabbana sahibna wa afdil ’alayna, ’a’idhan billahi minan-nar."],
+["Перед рассветом","Да передаст другим слышащий эти слова, что мы воздаём хвалу Аллаху и что испытание Его прекрасно. Господь наш, не покидай нас и окажи нам милость! Прибегаю к защите Аллаха от огня","Самма‘а сами‘ун би-хамди-Лляхи уа хусни баля’и-хи ‘аляй-на. Рабба-на, сахиб-на уа афдыль ‘аляй-на! ‘А’изан би-Лляхи мина-н-нар"]);
+
+Z("sal",1,["Al-Bukhari 3370","аль-Бухари 3370"],
+"اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ، وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ، وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ",
+["Salawat","O Allah, send blessings upon Muhammad and the family of Muhammad as You sent blessings upon Ibrahim and the family of Ibrahim; You are Praiseworthy, Glorious. O Allah, bless Muhammad and the family of Muhammad as You blessed Ibrahim and the family of Ibrahim; You are Praiseworthy, Glorious.","Allahumma salli ’ala Muhammadin wa ’ala ali Muhammad, kama sallayta ’ala Ibrahima wa ’ala ali Ibrahim, innaka hamidun majid. Allahumma barik ’ala Muhammadin wa ’ala ali Muhammad, kama barakta ’ala Ibrahima wa ’ala ali Ibrahim, innaka hamidun majid."],
+["Салават","О Аллах, благослови Мухаммада и семью Мухаммада так же, как Ты благословил Ибрахима и род Ибрахима! Поистине, Ты Восхваляемый и Великий. О Аллах, даруй благодать Мухаммаду и роду Мухаммада так же, как Ты даровал благодать Ибрахиму и роду Ибрахима! Поистине, Ты Восхваляемый и Великий!","Аллахумма салли ‘аля Мухаммадин уа ‘аля али Мухаммадин, кя-ма салляйта ‘аля Ибрахима уа ‘аля али Ибрахима, инна-кя Хамидун, Маджидун. Аллахумма, барик ‘аля Мухаммадин уа ‘аля али Мухаммадин кя-ма баракта ‘аля Ибрахима уа ‘аля али Ибрахима, инна-кя Хамидун, Маджидун"]);
+
+Z("sal10",10,["At-Tabarani","ат-Табарани"],"اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+["Short salawat","O Allah, send blessings and peace upon our Prophet Muhammad.","Allahumma salli wa sallim ’ala nabiyyina Muhammad."],
+["Краткий салават","О Аллах! Благослови и приветствуй нашего пророка Мухаммада","Аллахумма, салли уа саллим 'аля набийи-на Мухаммадин"]);
+
+Z("p1",1,["Muslim 591","Муслим 591"],
+"أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، اللَّهُمَّ أَنْتَ السَّلَامُ، وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+["Seeking forgiveness","I ask Allah’s forgiveness (three times). O Allah, You are Peace and from You comes peace. Blessed are You, Owner of majesty and honour.","Astaghfirullah, astaghfirullah, astaghfirullah. Allahumma antas-salam wa minkas-salam, tabarakta ya dhal-jalali wal-ikram."],
+["Прошу прощения","Прошу Аллаха о прощении, прошу Аллаха о прощении, прошу Аллаха о прощении. О Аллах! Ты – Совершенный, и лишь от Тебя зависит избавление от бедствий, благословен Ты, Обладатель величия и щедрости!","Астагфиру Ллаха! Астагфиру Ллаха! Астагфиру Ллаха! Аллахумма! Анта-с-Саляму уа мин-кя-с-саляму, табарак-та, За-ль-джаляли уа-ль-икрам"]);
+
+Z("p2",1,["Abu Dawud 1522","абу Дауд 1522"],"اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+["Help me remember You","O Allah, help me to remember You, to thank You and to worship You well.","Allahumma a’inni ’ala dhikrika wa shukrika wa husni ’ibadatik."],
+["Помоги мне","О Аллах! Помоги мне поминать Тебя, благодарить Тебя и должным образом поклоняться Тебе","Аллахумма! Аин-ни 'аля зикри-кя, уа шукри-кя уа хус-ни ибадати-кя"]);
+
+Z("p3",1,["Al-Bukhari 6330, Muslim 593","аль-Бухари 6330, Муслим 593"],
+"لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ",
+["None can withhold","None has the right to be worshipped but Allah alone, without partner. His is the dominion and His is the praise, and He is over all things capable. O Allah, none can withhold what You give, none can give what You withhold, and the wealth of the wealthy does not avail him against You.","La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ’ala kulli shay’in qadir. Allahumma la mani’a lima a’tayt, wa la mu’tiya lima mana’t, wa la yanfa’u dhal-jaddi minkal-jadd."],
+["Никто не лишит","Нет бога, кроме одного лишь Аллаха, у которого нет сотоварища. Ему принадлежит владычество, и Ему хвала и Он всё может! О Аллах, никто не лишит того, что Ты даровал, и никто не дарует того, чего Ты лишил, и бесполезным перед Тобой окажется богатство обладающего богатством","Ля иляха илля-Ллаху уахда-ху ля шарикя ля-ху, ля-ху-ль-мульку уа ля-ху-ль-хамду уа хуа 'аля кулли шайин кадирун! Аллахумма, ля мани’а ли-ма а’тайта, уа ля му’тыйа ли-ма мана’та уа ля йанфа’у за-ль-джадди мин-кя-ль-джадду"]);
+
+Z("sub",33,["Muslim 595, 597","Муслим 595, 597"],"سُبْحَانَ اللَّهِ",["SubhanAllah","Glory be to Allah.","Subhanallah."],["СубханаЛлах","Слава Аллаху","СубханаЛлах"]);
+Z("ham",33,["Muslim 595, 597","Муслим 595, 597"],"الْحَمْدُ لِلَّهِ",["Alhamdulillah","Praise be to Allah.","Alhamdu lillah."],["Альхамдулиллях","Хвала Аллаху","Аль-хамду ли-Ллях"]);
+Z("akb",33,["Muslim 595, 597","Муслим 595, 597"],"اللَّهُ أَكْبَرُ",["Allahu Akbar","Allah is the Greatest.","Allahu akbar."],["Аллаху Акбар","Аллах Велик","Аллаху Акбар"]);
+
+Z("p6",1,["Al-Bukhari 2822","аль-Бухари 2822"],
+"اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْجُبْنِ وَالْبُخْلِ، وَأَعُوذُ بِكَ مِنْ أَنْ أُرَدَّ إِلَى أَرْذَلِ الْعُمُرِ، وَأَعُوذُ بِكَ مِنْ فِتْنَةِ الدُّنْيَا، وَأَعُوذُ بِكَ مِنْ فِتْنَةِ الْقَبْرِ",
+["Refuge from trials","O Allah, I seek refuge in You from cowardice and miserliness, from being returned to a feeble old age, from the trials of this world and from the trials of the grave.","Allahumma inni a’udhu bika minal-jubni wal-bukhl, wa a’udhu bika min an uradda ila ardhalil-’umur, wa a’udhu bika min fitnatid-dunya, wa a’udhu bika min fitnatil-qabr."],
+["Защита от искушений","О Аллах, поистине, я прибегаю к Твоей защите от малодушия и скупости, и я прибегаю к Твоей защите от того, чтобы оказаться дряхлым стариком, и я прибегаю к Твоей защите от искушений мира этого и я прибегаю к Твоей защите от искушений могилы","Аллахумма, инни а’узу би-кя мин аль-джубни уа-ль-бухли, уа а’узу би-кя мин ан урадда иля арзали-ль-‘умури, уа а’узу би-кя мин фитнати-д-дунйа уа а’узу би-кя мин фитнати-ль-кабри"]);
+
+V("tahlil1","tahlil",1);V("pkursi","kursi",1);V("pikhlas","ikhlas",1);V("pfalaq","falaq",1);V("pnas","nas",1);V("pilm","ilm",1);
+D.pilm.en=["Knowledge (after Fajr)",D.ilm.en[1],D.ilm.en[2]];D.pilm.ru=["Знание (после фаджра)",D.ilm.ru[1],D.ilm.ru[2]];
+
+const L={
+m:["istighfar","tahlil","tasbih","m1","m2","bism","afiya","alim","fm","radi","hayy","adad","hasbi","badan","ilm","samma","kursi","ikhlas","falaq","nas","sal","sal10"],
+e:["e3","istighfar","tahlil","tasbih","e1","e2","afiya","alim","bism","radi","hayy","hasbi","fe","badan","kursi","ikhlas","falaq","nas","sal","sal10"],
+p:["p1","p2","p3","sub","ham","akb","tahlil1","pilm","p6","pkursi","pikhlas","pfalaq","pnas"]};
+const U={en:{pr:"Prayer",tp:"After prayer",m:"Morning",e:"Evening",tm:"Morning azkar",te:"Evening azkar",read:"Mark as read",done:"Completed",c:"tap to count",mean:"Meaning",snd:"Sound",note:"",lbm:"Mode",lbl:"Language",lbs:"Text size",lbf:"Focus mode: tap anywhere to count",auto:"Auto",off:"Off",on:"On",stt:"Day streak",sdsc:"Finish a full morning or evening set to add a day.",td:"Today",cls:"Close",str:"Streak",best:"Best",tot:"Days"},
+ru:{pr:"Намаз",tp:"После намаза",m:"Утро",e:"Вечер",tm:"Утренние азкары",te:"Вечерние азкары",read:"Прочитано",done:"Готово",c:"нажмите для счёта",mean:"Смысл",snd:"Звучание",note:"",lbm:"Режим",lbl:"Язык",lbs:"Размер текста",lbf:"Режим фокуса: счёт тапом по экрану",auto:"Авто",off:"Выкл",on:"Вкл",stt:"Серия дней",sdsc:"Закончите полный утренний или вечерний набор, чтобы засчитать день.",td:"Сегодня",cls:"Закрыть",str:"Серия",best:"Рекорд",tot:"Дней"},
+};
+const $=id=>document.getElementById(id);
+let mode="m",lang="en",tab=0,act=0,counts={},ids=L.m,modeSel="auto",tsz=1,focus=true,acts={m:0,e:0},hist={},alts={},pray=false,pAt=0;
+const SK="azkar.v2",today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+function save(){try{localStorage.setItem(SK,JSON.stringify({lang,tab,modeSel,size:tsz,focus,acts,counts,hist,alts,pray,pAt,day:today(),v:3}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SK)||"null");if(!s)return;lang=s.lang==="ru"?"ru":"en";tab=s.tab||0;modeSel=s.modeSel||"auto";tsz=s.size||1;focus=s.focus!==false;acts=s.acts||acts;hist=s.hist||{};alts=s.alts||{};pray=!!s.pray;pAt=s.pAt||0;
+ Object.values(hist).forEach(h=>{if(!h.mt)h.mt=7;if(!h.et)h.et=8});
+ if(s.v!==3){acts={m:0,e:0};const old={m:["kursi","ikhlas","m1","m2","istighfar","bism","tasbih"],e:["kursi","ikhlas","e1","e2","istighfar","bism","e3","tasbih"]};
+  if(s.day===today())for(const k in s.counts||{}){const id=old[k[0]]&&old[k[0]][+k.slice(1)];if(id)counts[k[0]+":"+id]=s.counts[k]}}
+ else if(s.day===today())counts=s.counts||{};
+ Object.keys(alts).forEach(id=>{if(D[id]&&D[id].alt)D[id].n=alts[id]})}catch(e){}}
+/* after-prayer counts start over for the next prayer */
+const STALE=30*60*1000;
+function fresh(){if(pAt&&Date.now()-pAt>STALE){Object.keys(counts).forEach(k=>{if(k[0]==="p")delete counts[k]});acts.p=0;pray=false;pAt=0;return true}return false}
+const target=()=>pray?"p":modeSel==="auto"?autoMode():modeSel;
+const autoMode=()=>{const h=new Date().getHours();return h>=4&&h<14?"m":"e"};
+const tt=id=>D[id][lang][0],u=k=>U[lang][k],ck=i=>mode+":"+ids[i];
+
+/* shrink Arabic and meaning together; very long ones scroll as one page */
+function more(){const b=$("rb");b.classList.toggle("more",b.scrollHeight-b.scrollTop-b.clientHeight>4)}
+function fitAll(){const b=$("rb"),a=$("rar").firstElementChild,x=$("rtx").firstElementChild,A=46*tsz*(focus?1.2:1),X=17*tsz;
+ for(let k=1;;k-=.02){const as=Math.max(23*tsz,A*k),xs=Math.max(13*tsz,X*k);a.style.fontSize=as+"px";x.style.fontSize=xs+"px";if(b.scrollHeight<=b.clientHeight||k<.2)break}more()}
+function seg(id,cb){const el=$(id);el.querySelectorAll("button").forEach(b=>b.onclick=()=>cb(b.dataset.v))}
+function mark(id,v){const el=$(id),th=el.querySelector(".thumb");el.querySelectorAll("button").forEach(b=>{const on=b.dataset.v==v;b.setAttribute("aria-pressed",on);if(on){th.style.width=b.offsetWidth+"px";th.style.transform=`translateX(${b.offsetLeft-3}px)`}})}
+function marks(){mark("tabs",tab);mark("msw",modeSel);mark("lsw",lang);mark("ssw",tsz);mark("fsw",focus?1:0)}
+
+function hero(){$("pr").textContent=u("pr");$("pr").setAttribute("aria-pressed",mode==="p");$("h1").innerHTML=u(mode==="m"?"tm":mode==="e"?"te":"tp").split(" ").map((w,k)=>`<span class="w"><span style="--k:${k}">${w}</span></span>`).join("")}
+function labels(){$("bm").textContent=u("m");$("be").textContent=u("e");$("ba").textContent=u("auto");$("lbm").textContent=u("lbm");$("lbl").textContent=u("lbl");$("lbs").textContent=u("lbs");$("lbf").textContent=u("lbf");$("fo").textContent=u("off");$("fn").textContent=u("on");$("t0").textContent=u("mean");$("t1").textContent=u("snd");
+ document.querySelectorAll(".card .t").forEach((e,i)=>e.textContent=tt(ids[i]))}
+function build(){const s=$("strip");s.innerHTML="";s.scrollLeft=0;
+ ids.forEach((id,i)=>{const b=document.createElement("button");b.className="card";b.style.setProperty("--i",i);
+  b.innerHTML=`<div class="top"><span class="t"></span><span class="chip mono">×${D[id].n}</span></div><div class="bar"><i></i></div>`;
+  b.onmouseenter=()=>{if(matchMedia("(hover:hover)").matches){s.classList.add("hov");pick(i)}};b.onfocus=()=>pick(i);b.onclick=()=>pick(i);s.appendChild(b)});
+ s.onmouseleave=()=>s.classList.remove("hov");labels();ids.forEach((_,i)=>cardUi(i));$("dots").innerHTML=ids.map(()=>"<i></i>").join("");act=-1;pick(Math.min(acts[mode]||0,ids.length-1),true);const c=s.children[act];c&&c.scrollIntoView({inline:"center",block:"nearest"})}
+function pick(i,force){if(i===act&&!force)return;act=i;acts[mode]=i;save();[...$("strip").children].forEach((c,k)=>c.classList.toggle("on",k===i));[...$("dots").children].forEach((c,k)=>c.classList.toggle("on",k===i));reader();ui(true)}
+function reader(){const id=ids[act],d=D[id];$("rt").textContent=tt(id);$("rs").textContent=(act+1)+"/"+ids.length+" · "+d.s[lang==="ru"?1:0];
+ const al=$("alt");al.hidden=!d.alt;if(d.alt)al.textContent=d.alt.map(v=>v===d.n?"● "+v:"○ "+v).join("  ");
+ const a=$("rar");a.firstElementChild.textContent=d.ar;
+ const x=$("rtx");x.classList.toggle("snd",tab===1);x.firstElementChild.textContent=d[lang][tab?2:1];
+ [a,x].forEach(e=>{e.style.animation="none";e.offsetWidth;e.style.animation=""});$("rb").scrollTop=0;fitAll()}
+function cardUi(i){const c=$("strip").children[i];if(!c)return;const n=D[ids[i]].n,v=counts[ck(i)]||0;
+ c.querySelector(".bar i").style.width=v/n*100+"%";c.classList.toggle("ok",v>=n);c.querySelector(".chip").textContent=v>=n?"✓":"×"+n}
+function ui(quiet){const n=D[ids[act]].n,v=counts[ck(act)]||0,b=$("cn"),done=v>=n;
+ $("cnt").style.setProperty("--p",v/n);$("cnt").classList.toggle("done",done);
+ b.innerHTML=n===1?(done?u("done"):u("read")):`${v}<em> / ${n}</em>`;if(n===1)b.style.fontSize="22px";else b.style.fontSize="";
+ $("cl").textContent=done&&n>1?u("done"):(n===1?"":u("c"));cardUi(act);
+ if(!quiet){b.classList.remove("tick");b.offsetWidth;b.classList.add("tick")}}
+function count(px,py){if(mode==="p"){const old=fresh();pray=true;pAt=Date.now();if(old){save();build();return}}const n=D[ids[act]].n,k=ck(act),v=counts[k]||0;if(v>=n)return;const nv=v+1;counts[k]=nv;sync();save();
+ navigator.vibrate&&navigator.vibrate(nv>=n?[30,40,60]:10);
+ const r=document.createElement("span");r.className="rip";const bb=$("cnt").getBoundingClientRect();r.style.left=px-bb.left+"px";r.style.top=py-bb.top+"px";$("cnt").appendChild(r);setTimeout(()=>r.remove(),850);
+ const big=nv>=n;burst(px,py,big?70:6+Math.round(nv/n*10),big);if(!big&&n>=33&&nv%33===0)burst(px,py,34,true);
+ ui();if(big){const at=act;setTimeout(()=>{if(act===at&&at<ids.length-1){pick(at+1);$("strip").children[at+1].scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})}},1300)}}
+$("cnt").addEventListener("pointerdown",e=>{e.preventDefault();count(e.clientX,e.clientY)});
+$("cnt").addEventListener("click",e=>{if(e.detail===0){const b=e.currentTarget.getBoundingClientRect();count(b.left+b.width/2,b.top+b.height/2)}});
+$("undo").onclick=()=>{const k=ck(act);if(counts[k]>0){counts[k]--;sync();save();ui()}};
+seg("tabs",v=>{tab=+v;mark("tabs",tab);save();reader()});
+seg("lsw",v=>{lang=v;save();hero();labels();reader();ui(true);marks()});
+seg("ssw",v=>{tsz=+v;save();marks();fitAll()});
+seg("fsw",v=>setFocus(v==="1"));
+function setFocus(f){focus=f;document.body.classList.toggle("focus",f);save();marks();fitAll()}
+function applyMode(m){if(m===mode)return;mode=m;ids=L[m];document.body.dataset.mode=m;hero();build();initP()}
+$("pr").onclick=()=>{fresh();pray=mode!=="p";if(pray)pAt=Date.now();save();applyMode(target())};
+$("alt").onclick=()=>{const id=ids[act],d=D[id];d.n=d.alt[(d.alt.indexOf(d.n)+1)%d.alt.length];alts[id]=d.n;sync();save();reader();ui(true)};
+$("rb").addEventListener("scroll",more,{passive:true});
+function sheet(o,id="sheet"){document.body.classList.toggle("so",o);document.body.classList.toggle("ss",o&&id==="ssheet");document.querySelectorAll(".sheet").forEach(e=>e.classList.toggle("open",o&&e.id===id));if(o){marks();if(id==="ssheet"){$("ssheet").style.height=innerHeight+"px";scrollTo(0,0);drawStreak()}}else fitAll()}
+$("gear").onclick=()=>sheet(!document.body.classList.contains("so"));$("scrim").onclick=()=>sheet(false);$("stk").onclick=()=>sheet(true,"ssheet");$("sx").onclick=$("sb").onclick=()=>sheet(false);
+function go(n){n=Math.max(0,Math.min(ids.length-1,n));pick(n);const c=$("strip").children[n];c&&c.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})}
+addEventListener("keydown",e=>{if(e.key==="Escape")sheet(false);if(e.key==="ArrowRight")go(act+1);if(e.key==="ArrowLeft")go(act-1)});
+let sx=null,tx=0;const rd=document.querySelector(".reader");
+rd.addEventListener("pointerdown",e=>{sx=e.clientX});rd.addEventListener("pointerup",e=>{if(sx===null)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)>60)go(act+(d<0?1:-1))});
+let ty=0,ly=0,drag=false;
+$("tz").addEventListener("pointerdown",e=>{tx=e.clientX;ty=ly=e.clientY;drag=false;e.currentTarget.setPointerCapture(e.pointerId)});
+$("tz").addEventListener("pointermove",e=>{if(!e.buttons&&e.pointerType==="mouse")return;if(Math.abs(e.clientY-ty)>10&&Math.abs(e.clientY-ty)>Math.abs(e.clientX-tx))drag=true;if(drag)$("rb").scrollTop+=ly-e.clientY;ly=e.clientY});
+$("tz").addEventListener("pointerup",e=>{const d=e.clientX-tx;if(drag)return;if(Math.abs(d)>60)go(act+(d<0?1:-1));else if(Math.abs(d)<20)count(e.clientX,e.clientY)});
+$("tz").addEventListener("wheel",e=>{$("rb").scrollTop+=e.deltaY},{passive:true});
+seg("msw",v=>{modeSel=v;pray=false;save();applyMode(target());marks()});
+$("strip").addEventListener("wheel",e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+function dk(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function level(k){const h=hist[k];return h?Math.max((h.m||0)/(h.mt||L.m.length),(h.e||0)/(h.et||L.e.length)):0}
+function streakN(){const d=new Date();let n=0;if(level(dk(d))<1)d.setDate(d.getDate()-1);while(level(dk(d))>=1){n++;d.setDate(d.getDate()-1)}return n}
+function sync(){const h=hist[today()]||(hist[today()]={m:0,e:0});["m","e"].forEach(M=>{if(h[M+"t"]<L[M].length&&h[M]>=h[M+"t"])return;h[M]=L[M].filter(id=>(counts[M+":"+id]||0)>=D[id].n).length;h[M+"t"]=L[M].length});$("sn").textContent=streakN()}
+function bestN(){const ks=Object.keys(hist).filter(k=>level(k)>=1).map(k=>{const [y,m,d]=k.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)}).sort((a,b)=>a-b);let b=0,c=0,q=-9;for(const x of ks){c=x===q+1?c+1:1;q=x;if(c>b)b=c}return b}
+function drawStreak(){const tot=Object.keys(hist).filter(k=>level(k)>=1).length;
+$("sk0").textContent=u("stt");$("sdsc").textContent=u("sdsc");$("sb").textContent=u("cls");
+$("st3").innerHTML=[[streakN(),u("str")],[bestN(),u("best")],[tot,u("tot")]].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join("");
+$("hl").innerHTML=[...(lang==="ru"?"ПВСЧПСВ":"MTWTFSS")].map(c=>`<span>${c}</span>`).join("");
+const loc=lang==="ru"?"ru":"en",t0=new Date();t0.setHours(0,0,0,0);
+const first=Object.keys(hist).map(k=>{const q=k.split("-").map(Number);return new Date(q[0],q[1]-1,q[2])}).sort((a,b)=>a-b)[0]||t0;
+const mon=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+let st=mon(first);const tm=mon(t0);if(Math.round((tm-st)/6048e5)>12){st=new Date(tm);st.setDate(tm.getDate()-84)}
+let h="";for(let i=0;i<91;i++){const d=new Date(st);d.setDate(st.getDate()+i);d.setHours(0,0,0,0);const k=dk(d),l=level(k);
+h+=d>t0?'<i class="f"></i>':d<first?'<i class="e"></i>':`<i class="${d.getTime()===t0.getTime()?"t ":""}${l>=1?"full":""}" style="${l?`background:color-mix(in srgb,var(--hm) ${Math.round(30+70*l)}%,transparent)`:''}"></i>`}
+$("hg").innerHTML=h;const en=new Date(st);en.setDate(st.getDate()+90);const f=x=>x.toLocaleDateString(loc,{day:"numeric",month:"short",year:"numeric"});$("hr2").textContent=f(st)+" — "+f(en);
+let rw="",n=0;for(const d=new Date(t0);d>=first&&n<30;d.setDate(d.getDate()-1),n++){const t=hist[dk(d)]||{m:0,e:0};rw+=`<div style="--d:${n}"><span>${d.toLocaleDateString(loc,{weekday:"short",day:"numeric"})}</span><p>${u("m")} ${t.m}/${t.mt||L.m.length}<br>${u("e")} ${t.e}/${t.et||L.e.length}</p></div>`}
+$("rows").innerHTML=rw}
+addEventListener("resize",()=>{if(document.body.classList.contains("ss"))$("ssheet").style.height=innerHeight+"px"});
+let curDay=today();
+function tick(){if(fresh())save();applyMode(target());if(today()!==curDay){curDay=today();counts={};sync();save();ids.forEach((_,i)=>cardUi(i));ui(true)}}
+setInterval(tick,30000);document.addEventListener("visibilitychange",tick);
+
+/* particles */
+const cv=$("fx"),x=cv.getContext("2d");let W,H,P=[],B=[],mx=-999,my=-999,gx=0,gy=0,gtx=0,gty=0;
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
+function initP(){const n=calm?24:Math.round(Math.min(110,W*H/12000));P=[];for(let i=0;i<n;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:.5+Math.random()*1.8,vx:(Math.random()-.5)*.2,vy:.1+Math.random()*.35,ph:Math.random()*6.3,sp:.6+Math.random()*1.4})}
+function burst(px,py,n,star){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=(star?2:1)+Math.random()*(star?5.5:3.2);B.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.2,l:1,r:1+Math.random()*2.2})}}
+addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY;gtx=mx;gty=my});
+addEventListener("resize",()=>{size();initP();marks();fitAll()});
+function loop(t){x.clearRect(0,0,W,H);const m=mode==="m",col=m?"255,214,186":mode==="p"?"214,200,255":"176,208,255",bc=m?"255,196,163":mode==="p"?"205,189,245":"159,196,255";
+ for(const p of P){const dx=p.x-mx,dy=p.y-my,d=Math.hypot(dx,dy);if(d<140&&d>0){p.x+=dx/d*(140-d)*.035;p.y+=dy/d*(140-d)*.035}
+  p.x+=p.vx+Math.sin(t/2600+p.ph)*.15;p.y+=m?-p.vy:p.vy*.25;if(p.y<-5)p.y=H+5;if(p.y>H+5)p.y=-5;if(p.x<-5)p.x=W+5;if(p.x>W+5)p.x=-5;
+  const a=m?.25+.45*Math.abs(Math.sin(t/1800*p.sp+p.ph)):.1+.8*Math.pow(Math.abs(Math.sin(t/1100*p.sp+p.ph)),3);
+  x.beginPath();x.fillStyle=`rgba(${col},${a})`;x.arc(p.x,p.y,p.r,0,6.283);x.fill()}
+ for(let i=B.length-1;i>=0;i--){const b=B[i];b.x+=b.vx;b.y+=b.vy;b.vy+=.07;b.vx*=.985;b.l-=.015;if(b.l<=0){B.splice(i,1);continue}
+  x.beginPath();x.fillStyle=`rgba(${bc},${b.l})`;x.arc(b.x,b.y,b.r*b.l+.3,0,6.283);x.fill()}
+ gx+=(gtx-gx)*.08;gy+=(gty-gy)*.08;$("glow").style.transform=`translate(${gx}px,${gy}px)`;requestAnimationFrame(loop)}
+size();gtx=gx=innerWidth*.6;gty=gy=innerHeight*.3;
+load();fresh();sync();mode=target();ids=L[mode];document.body.dataset.mode=mode;document.body.classList.toggle("focus",focus);
+hero();build();initP();marks();requestAnimationFrame(loop);
+document.fonts&&document.fonts.ready.then(()=>{marks();fitAll()});
+</script>
+</body>
+</html>
